@@ -12,3 +12,7 @@ __pycache__/
 .venv/
 *.egg-info/
 src/harnesses/pentest/engine/runs/
+# Signing material
+*.p12
+*.p8
+*.pem
