@@ -45,7 +45,7 @@ export function ProviderCredentials({
   const savedKey =
     status?.savedKeyConfigured ?? status?.credentialSource === "saved";
   const environmentKey = status?.credentialSource === "environment";
-  const label = providerDefinitions[provider].label;
+  const label = (providerDefinitions as Record<string, { label: string }>)[provider]?.label ?? "the provider";
 
   function close() {
     if (busy) return;
