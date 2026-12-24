@@ -55,27 +55,27 @@ export function Spinner({ size = 14, className = "" }: { size?: number; classNam
 }
 
 /** Scan/finding state as text only: running shimmers amber, failed is red. */
+const STATUS_LABELS: Record<string, string> = {
+  complete: "Completed",
+  running: "Scanning",
+  partial: "Partial",
+  paused: "Paused",
+  open: "Open",
+  cancelled: "Cancelled",
+  failed: "Failed",
+  resolved: "Resolved",
+  dismissed: "Dismissed",
+};
 export function Status({ value }: { value: string }) {
-  const label =
-    (
-      {
-        complete: "Completed",
-        running: "Scanning",
-        partial: "Partial",
-        paused: "Paused",
-        open: "Open",
-        cancelled: "Cancelled",
-        failed: "Failed",
-        resolved: "Resolved",
-        dismissed: "Dismissed",
-      } as Record<string, string>
-    )[value] || value;
-  return <span className={`status status-${value}`}>{label}</span>;
+  const label = Object.hasOwn(STATUS_LABELS, value) ? STATUS_LABELS[value] : value;
+  const token = value.toLowerCase().replace(/[^a-z0-9-]/g, "-");
+  return <span className={`status status-${token}`}>{label}</span>;
 }
 
 export function Severity({ value }: { value: string }) {
+  const token = value.toLowerCase().replace(/[^a-z0-9-]/g, "-");
   return (
-    <span className={`severity severity-${value}`}>
+    <span className={`severity severity-${token}`}>
       {value.charAt(0).toUpperCase() + value.slice(1)}
     </span>
   );

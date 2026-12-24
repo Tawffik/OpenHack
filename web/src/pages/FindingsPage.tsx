@@ -32,10 +32,17 @@ export function FindingsPage({
   const pentests = [...new Map(findings.filter(isPentestFinding).map((finding) => [finding.engagementId, finding.engagementName])).entries()]
     .sort((a, b) => a[1].localeCompare(b[1]));
   const projects = projectOptions(code as { root: string; project: string }[]);
+  const validProject =
+    project === "all" ||
+    project === "code" ||
+    project === "pentests" ||
+    projects.some((option) => option.value === project) ||
+    pentests.some(([id]) => project === `pentest:${id}`);
+  const effectiveProject = loading || validProject ? project : "all";
   const inScope = (finding: InboxFinding) => {
-    if (project === "all") return true;
-    if (isPentestFinding(finding)) return project === "pentests" || project === `pentest:${finding.engagementId}`;
-    return project === "code" || finding.root === project;
+    if (effectiveProject === "all") return true;
+    if (isPentestFinding(finding)) return effectiveProject === "pentests" || effectiveProject === `pentest:${finding.engagementId}`;
+    return effectiveProject === "code" || finding.root === effectiveProject;
   };
   const scoped = findings.filter(
     (finding) => (includeRejected || finding.validation !== "rejected") && inScope(finding),
@@ -75,7 +82,7 @@ export function FindingsPage({
     <Select
       className="inbox-project"
       aria-label="Filter by project"
-      value={project}
+      value={effectiveProject}
       onValueChange={setProject}
       options={[
         { value: "all", label: pentests.length ? "All findings" : "All projects", icon: <GitHub size={14} /> },

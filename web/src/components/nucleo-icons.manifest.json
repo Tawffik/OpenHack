@@ -1,6 +1,6 @@
 {
   "library": "Nucleo UI",
-  "sourceRoot": "/Users/kartikkhorwal/Desktop/Nucleo UI",
+  "sourceRoot": "~/Desktop/Nucleo UI",
   "icons": {
     "ChevronRight": {
       "source": "outline/18px/Arrows/chevron-right.svg",
@@ -189,7 +189,7 @@
       "appExport": "IconDashboard",
       "appExportSha256": "a83ad9a0ba6897a881047e9f979e03eabbfa822216371fe8acdc6aff6a0d52a6",
       "renderedFrom": "app",
-      "sourceRoot": "/Users/kartikkhorwal/Desktop/code/openhack/company/app",
+      "sourceRoot": "~/Desktop/code/openhack/company/app",
       "note": "v2 sidebar Dashboard glyph."
     },
     "IconNavScans": {
@@ -198,7 +198,7 @@
       "appExport": "IconScans",
       "appExportSha256": "9ce496421bbb0625e70a5dea3c39ada4b55caccec40567a88500642296a20f5d",
       "renderedFrom": "app",
-      "sourceRoot": "/Users/kartikkhorwal/Desktop/code/openhack/company/app",
+      "sourceRoot": "~/Desktop/code/openhack/company/app",
       "note": "v2 sidebar Scans glyph."
     },
     "IconNavShield": {
@@ -207,7 +207,7 @@
       "appExport": "IconVulnerabilities",
       "appExportSha256": "e96c299dcc8f1185bb0ccfac8b29c7c172f830b172f92e98dad2498e351defb8",
       "renderedFrom": "app",
-      "sourceRoot": "/Users/kartikkhorwal/Desktop/code/openhack/company/app",
+      "sourceRoot": "~/Desktop/code/openhack/company/app",
       "note": "v2 sidebar Vulnerabilities glyph."
     },
     "IconNavSettings": {
@@ -248,7 +248,7 @@
       "appExport": "IconArrowRight",
       "appExportSha256": "a7b06a0e3c47913e150a093d538b5a9fe4653da5c4d318a8c00021ed45f667f5",
       "renderedFrom": "app",
-      "sourceRoot": "/Users/kartikkhorwal/Desktop/code/openhack/company/app",
+      "sourceRoot": "~/Desktop/code/openhack/company/app",
       "note": "v2 \"View all\" arrow."
     },
     "Dots": {
@@ -257,7 +257,7 @@
       "appExport": "IconDots",
       "appExportSha256": "788684694be89ed2973d44c56bb4a8c5aa88f635793459b33729712349b600f5",
       "renderedFrom": "app",
-      "sourceRoot": "/Users/kartikkhorwal/Desktop/code/openhack/company/app",
+      "sourceRoot": "~/Desktop/code/openhack/company/app",
       "note": "v2 account row \"\u2026\" affordance."
     },
     "IconNavHome": {
@@ -266,7 +266,7 @@
       "appExport": "IconHome",
       "appExportSha256": "0c42b254b2e8fec7a2622e0583768498a27cf613c737384c8251ff2e93f0de67",
       "renderedFrom": "app",
-      "sourceRoot": "/Users/kartikkhorwal/Desktop/code/openhack/company/app"
+      "sourceRoot": "~/Desktop/code/openhack/company/app"
     },
     "Clock": {
       "source": "components/ui/nucleo-icons.tsx",
@@ -274,7 +274,7 @@
       "appExport": "IconClock",
       "appExportSha256": "6c89aca95a87c1e7c4c416365098e840c15ddb11e21f30f1a5a7359c6f844be5",
       "renderedFrom": "app",
-      "sourceRoot": "/Users/kartikkhorwal/Desktop/code/openhack/company/app"
+      "sourceRoot": "~/Desktop/code/openhack/company/app"
     },
     "Trash": {
       "source": "components/ui/nucleo-icons.tsx",
@@ -282,7 +282,7 @@
       "appExport": "IconTrash",
       "appExportSha256": "bbb5909b8d8e5cc19b3e1602d5868380f524d4e6844059b85165953652d8465c",
       "renderedFrom": "app",
-      "sourceRoot": "/Users/kartikkhorwal/Desktop/code/openhack/company/app"
+      "sourceRoot": "~/Desktop/code/openhack/company/app"
     },
     "Compose": {
       "source": "components/v2-pages/home/icons.tsx",
@@ -290,7 +290,7 @@
       "appExport": "ComposeIcon",
       "appExportSha256": "57b503cda0b98b232bc638c82561f3931c1bf551270020284f023ceb01af9614",
       "renderedFrom": "app",
-      "sourceRoot": "/Users/kartikkhorwal/Desktop/code/openhack/company/app"
+      "sourceRoot": "~/Desktop/code/openhack/company/app"
     },
     "ArrowUp": {
       "source": "components/v2-pages/home/icons.tsx",
@@ -298,7 +298,7 @@
       "appExport": "ArrowUpIcon",
       "appExportSha256": "4a5bd5a1a453ac668eae2c31124dae9cd58035904c91296cdc6c403b758cd16d",
       "renderedFrom": "app",
-      "sourceRoot": "/Users/kartikkhorwal/Desktop/code/openhack/company/app"
+      "sourceRoot": "~/Desktop/code/openhack/company/app"
     },
     "Plug": {
       "source": "outline/18px/Design & Development/plug.svg",
@@ -318,7 +318,7 @@
       "appExport": "DocumentIcon",
       "appExportSha256": "84bc0751bae7654dc5ef48992279f9e543f6452d99018d4fa303b8217eb6c7f3",
       "renderedFrom": "app",
-      "sourceRoot": "/Users/kartikkhorwal/Desktop/code/openhack/company/app"
+      "sourceRoot": "~/Desktop/code/openhack/company/app"
     },
     "GitHub": {
       "source": "components/v2/icons.tsx",
@@ -326,7 +326,7 @@
       "appExport": "IconGitHub",
       "appExportSha256": "711f638c5723a28d2eb883e131bca2e583aea7f8cbd7da03ab89c700a91a4ed3",
       "renderedFrom": "app",
-      "sourceRoot": "/Users/kartikkhorwal/Desktop/code/openhack/company/app"
+      "sourceRoot": "~/Desktop/code/openhack/company/app"
     },
     "IconNavProjects": {
       "source": "components/v2/icons.tsx",
@@ -334,7 +334,7 @@
       "appExport": "IconRepositories",
       "appExportSha256": "038701bc8a6383c903126a21a10166e0fe03195c48879743d477a3f7c2ec9818",
       "renderedFrom": "app",
-      "sourceRoot": "/Users/kartikkhorwal/Desktop/code/openhack/company/app",
+      "sourceRoot": "~/Desktop/code/openhack/company/app",
       "note": "v2 sidebar Repositories glyph, used for Projects."
     },
     "IconNavPentests": {
@@ -343,7 +343,7 @@
       "appExport": "IconAiPentesting",
       "appExportSha256": "59dded52bd52abd93a8181470fb7207a38eda8a5bd88bf686740d9cba404a6f2",
       "renderedFrom": "app",
-      "sourceRoot": "/Users/kartikkhorwal/Desktop/code/openhack/company/app",
+      "sourceRoot": "~/Desktop/code/openhack/company/app",
       "note": "v2 sidebar Pentesting glyph, used for Pentests."
     },
     "Globe": {
@@ -352,9 +352,9 @@
       "appExport": "IconGlobe",
       "appExportSha256": "e060b1d31764e439076ce8384068e05d851eec90aed0db2f6d0f2dafa1008e4a",
       "renderedFrom": "app",
-      "sourceRoot": "/Users/kartikkhorwal/Desktop/code/openhack/company/app",
+      "sourceRoot": "~/Desktop/code/openhack/company/app",
       "note": "Engagement target glyph on the app Pentesting pages."
     }
   },
-  "appSourceRoot": "/Users/kartikkhorwal/Desktop/code/openhack/company/app"
+  "appSourceRoot": "~/Desktop/code/openhack/company/app"
 }

@@ -1,5 +1,5 @@
 import type { FindingRecord, Report } from "../../../src/shared/contracts";
-import { navigate, routeHash } from "../App";
+import { routeHash } from "../App";
 import { Button } from "../components/controls/Button";
 import { Tooltip } from "../components/controls/Tooltip";
 import { openNewScan } from "./NewScanPage";
@@ -34,8 +34,9 @@ export function ProjectsPage({
     return {
       root,
       name: labels.get(root)!,
-      latest: projectScans[0]!,
+      latest: projectScans.reduce((newest, scan) => (scan.startedAt > newest.startedAt ? scan : newest), projectScans[0]!),
       scans: projectScans.length,
+      openTotal: open.length,
       open: SEVERITIES.map((severity) => ({ severity, count: open.filter((finding) => finding.severity === severity).length })),
     };
   });
@@ -109,8 +110,9 @@ export function ProjectsPage({
                       <td>
                         {project.latest.state === "running" && !counts.length ? (
                           <span className="muted">Scanning</span>
-                        ) : counts.length ? (
+                        ) : project.openTotal ? (
                           <span className="severity-summary">
+                            {!counts.length && <span>{project.openTotal} open</span>}
                             {counts.map(({ severity, count }) => (
                               <span key={severity} title={`${count} ${severity}`}>
                                 <i className={`severity-square ${severity}`} />

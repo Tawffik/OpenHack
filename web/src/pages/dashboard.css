@@ -280,8 +280,10 @@
   .posture-column {
     flex: 1 1 40%;
   }
-  .dash-item-count,
-  .dash-item .status {
+  .dash-item-count {
     display: none;
+  }
+  .dash-item .status {
+    width: auto;
   }
 }

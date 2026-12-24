@@ -12,7 +12,9 @@ import { UpdateNotice } from "./components/UpdateNotice";
 // The failure still reaches the caller's fallback; the notice offers a reload instead of forcing one.
 window.addEventListener("vite:preloadError", () => markStale());
 
-createRoot(document.getElementById("root")!).render(
+const rootElement = document.getElementById("root");
+if (!rootElement) throw new Error("OpenHack dashboard root element is missing.");
+createRoot(rootElement).render(
   <React.StrictMode>
     <ErrorBoundary where="the dashboard">
       <TooltipProvider delay={400}>

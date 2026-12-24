@@ -97,7 +97,10 @@ export function NewScanPage({ scans, onStarted, onCancel }: {
   }, [chosen, providerStatus?.ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const modelOptions = (() => {
     const listed = (chosen && models[chosen]) || [];
-    const options = listed.map((item) => ({ value: item.id, label: item.label }));
+    const seen = new Set<string>();
+    const options = listed
+      .filter((item) => item.id && !seen.has(item.id) && seen.add(item.id))
+      .map((item) => ({ value: item.id, label: item.label }));
     // The saved model stays choosable even when the live list leaves it out or could not load.
     if (chosenModel && !options.some((option) => option.value === chosenModel)) options.unshift({ value: chosenModel, label: chosenModel });
     return options;
@@ -178,7 +181,7 @@ export function NewScanPage({ scans, onStarted, onCancel }: {
         // A chosen project's folder is shown on its own row, not repeated here.
         value={selected === OTHER ? path : ""}
         onChange={(event) => { setPath(event.target.value); setChoice(OTHER); }}
-        onFocus={() => { if (selected !== OTHER) setPath(""); setChoice(OTHER); }}
+        onFocus={() => { if (selected !== OTHER) setChoice(OTHER); }}
         placeholder="/path/to/your/project"
         autoComplete="off"
         spellCheck={false}
@@ -278,7 +281,7 @@ export function NewScanPage({ scans, onStarted, onCancel }: {
           <ErrorBanner id="new-scan-error" message={error} />
           <div className="settings-section-actions">
             <Button type="button" className="button" onClick={onCancel} disabled={busy}>Cancel</Button>
-            <Button type="submit" className="button primary" disabled={busy || choosing || !settings || !target}>
+            <Button type="submit" className="button primary" disabled={busy || choosing || !settings || !target || !providerStatus?.ready}>
               <Play size={12} />
               {busy ? "Starting…" : "Run scan"}
             </Button>

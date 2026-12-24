@@ -52,8 +52,9 @@ const TASK_STATUS: Record<Task["state"], { label: string; tone: Tone }> = {
 const DONE: Task["state"][] = ["complete", "limited", "failed"];
 
 function seconds(value: number) {
-  if (!value) return "";
-  return value < 60 ? `${value}s` : `${Math.floor(value / 60)}m ${value % 60}s`;
+  if (!Number.isFinite(value) || value <= 0) return "";
+  const whole = Math.floor(value);
+  return whole < 60 ? `${whole}s` : `${Math.floor(whole / 60)}m ${whole % 60}s`;
 }
 
 function compact(value: number) {
@@ -125,7 +126,7 @@ function Progress({ scan }: { scan: Report }) {
   })).filter((stage) => stage.tasks.length);
   const done = tasks.filter((task) => DONE.includes(task.state)).length;
   const percent = tasks.length ? (done / tasks.length) * 100 : 0;
-  const tone = SCAN_STATUS[scan.state].tone;
+  const tone = (Object.hasOwn(SCAN_STATUS, scan.state) ? SCAN_STATUS[scan.state] : { tone: "muted" as Tone }).tone;
 
   return (
     <section className="card" aria-label="Scan progress">
@@ -204,7 +205,7 @@ function Progress({ scan }: { scan: Report }) {
                           {seconds(task.elapsed)}
                         </span>
                         <span className="stage-status">
-                          <StatusDot {...TASK_STATUS[task.state]} />
+                          <StatusDot {...(Object.hasOwn(TASK_STATUS, task.state) ? TASK_STATUS[task.state] : { label: task.state, tone: "muted" as Tone })} />
                         </span>
                       </li>
                     ))}
@@ -242,7 +243,7 @@ function Activity({ scan }: { scan: Report }) {
         <ul className="activity-list">
           {events.map((event, index) => (
             <li className="activity-row" key={`${event.at}-${index}`}>
-              <time>{new Date(event.at).toLocaleTimeString()}</time>
+              <time>{Number.isFinite(new Date(event.at).getTime()) ? new Date(event.at).toLocaleTimeString() : "Unknown"}</time>
               <span>{event.message}</span>
             </li>
           ))}
@@ -312,7 +313,7 @@ function useScanFindings(scan: Report) {
 }
 
 /** A scan's estimated spend; small scans cost less than a cent. */
-const scanCost = (usd: number) => usd > 0 && usd < 0.01 ? "<$0.01" : `$${usd.toFixed(2)}`;
+const scanCost = (usd: number) => !Number.isFinite(usd) || usd < 0 ? "Unknown" : usd > 0 && usd < 0.01 ? "<$0.01" : `$${usd.toFixed(2)}`;
 
 function Overview({ scan }: { scan: Report }) {
   const provider = (scan.provider ?? "openai") as ProviderRef;

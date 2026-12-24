@@ -62,10 +62,12 @@ export function ScansPage({
       )
       .map((scan, index) => [scan.id, index + 1]),
   );
+  const effectiveStatus = ["all", "running", "complete", "partial", "failed", "cancelled"].includes(status) ? status : "all";
+  const effectiveProject = project === "all" || projects.some((option) => option.value === project) ? project : "all";
   const filtered = scans.filter(
     (scan) =>
-      (status === "all" || scan.state === status) &&
-      (project === "all" || scan.root === project) &&
+      (effectiveStatus === "all" || scan.state === effectiveStatus) &&
+      (effectiveProject === "all" || scan.root === effectiveProject) &&
       `${scan.project} ${scan.root} ${scan.id}`
         .toLowerCase()
         .includes(query.toLowerCase()),
@@ -159,7 +161,7 @@ export function ScansPage({
             <Select
               className="bar-filter"
               aria-label="Filter by project"
-              value={project}
+              value={effectiveProject}
               onValueChange={setProject}
               options={[{ value: "all", label: "All projects", icon: <GitHub size={14} /> }, ...projects.map((option) => ({ ...option, icon: <GitHub size={14} /> }))]}
             />
@@ -167,7 +169,7 @@ export function ScansPage({
               className="bar-filter"
               prefix="Status"
               aria-label="Filter by status"
-              value={status}
+              value={effectiveStatus}
               onValueChange={setStatus}
               options={[
                 { value: "all", label: "All" },
@@ -207,6 +209,9 @@ export function ScansPage({
                       ).length,
                     }))
                     .filter((item) => item.count);
+                  const otherCount = scan.findings.filter(
+                    (f) => f.validation !== "rejected" && !["critical", "high", "medium", "low"].includes(f.severity),
+                  ).length;
                   return (
                     <tr
                       key={scan.id}
@@ -247,8 +252,9 @@ export function ScansPage({
                       <td>
                         {scan.state === "running" ? (
                           <span className="muted">Pending</span>
-                        ) : counts.length ? (
+                        ) : counts.length || otherCount ? (
                           <span className="severity-summary">
+                            {!counts.length && <span>{otherCount} open</span>}
                             {counts.slice(0, 2).map(({ severity, count }) => (
                               <span key={severity}>
                                 <i className={`severity-square ${severity}`} />
