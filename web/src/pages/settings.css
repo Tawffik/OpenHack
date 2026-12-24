@@ -134,8 +134,6 @@
   border-top: 1px solid var(--line);
   font-size: 13px;
 }
-@media (hover: hover) {
-}
 @media (max-width: 760px) {
   .settings-layout .settings-scroll {
     padding: 8px 16px 32px;
@@ -413,7 +411,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 300px;
+  width: min(300px, 100%);
   flex: none;
 }
 .settings-limit-control > :first-child {

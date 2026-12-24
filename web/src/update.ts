@@ -9,6 +9,7 @@ import type { UpdateResponse, UpdateView } from "../../src/shared/updates";
  */
 export interface UpdateState { view?: UpdateView; target?: string; error?: string; checking?: boolean }
 let state: UpdateState = {};
+let loadSequence = 0;
 const listeners = new Set<() => void>();
 function set(next: Partial<UpdateState>) { state = { ...state, ...next }; for (const listener of listeners) listener(); }
 
@@ -18,16 +19,17 @@ export function useUpdate(): UpdateState {
 
 /** Reads the update state; `check` asks GitHub now instead of using the last answer. */
 export async function loadUpdate(check = false): Promise<void> {
-  if (state.target) return;
+  if (state.target || (check && state.checking)) return;
+  const mine = ++loadSequence;
   if (check) set({ checking: true, error: undefined });
   try {
     const { update } = check
       ? await request<UpdateResponse>("/update/check", { method: "POST", body: "{}" })
       : await request<UpdateResponse>("/update");
-    set({ view: update, checking: false });
+    if (mine === loadSequence) set({ view: update, checking: false, error: undefined });
   } catch (failure) {
     // A dashboard without an updater (404) simply has no notice.
-    set({ checking: false, ...(check ? { error: errorMessage(failure) } : {}) });
+    if (mine === loadSequence) set({ checking: false, ...(check ? { error: errorMessage(failure) } : {}) });
   }
 }
 
