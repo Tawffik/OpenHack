@@ -819,3 +819,6 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 12%, transparent);
 }
 .source-editor-dialog .editor-default { color: light-dark(#171717, #fff); border-color: transparent; background: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  .inbox-search, .inbox-tabs button, .inbox-row, .fd-validation > summary::before { transition: none; }
+}

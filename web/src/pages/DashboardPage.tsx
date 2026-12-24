@@ -5,7 +5,7 @@ import { ProviderIcon } from "../components/provider-icons";
 import type { ProviderRef } from "../../../src/shared/providers";
 import { openNewScan } from "./NewScanPage";
 import type { FindingRecord, Report } from "../../../src/shared/contracts";
-import { navigate, routeHash } from "../App";
+import { routeHash } from "../App";
 import {
   Loading,
   Severity,

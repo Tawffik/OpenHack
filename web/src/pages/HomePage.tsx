@@ -35,8 +35,11 @@ const FIRST_SUGGESTIONS = [
 /** The model picked per provider, remembered in this browser. */
 const MODELS_KEY = "openhack-chat-models";
 function readPicked(): Record<string, string> {
-  try { const value = JSON.parse(localStorage.getItem(MODELS_KEY) ?? "{}"); return value && typeof value === "object" ? value as Record<string, string> : {}; }
-  catch { return {}; }
+  try {
+    const value = JSON.parse(localStorage.getItem(MODELS_KEY) ?? "{}");
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+  } catch { return {}; }
 }
 
 /** Base providers in composer order; custom endpoints are appended at runtime. */
@@ -134,7 +137,7 @@ export function HomePage({ scans, findings, chatId, loading, refresh }: { scans:
     const controller = new AbortController();
     for (const ref of ready) {
       if (models[ref]) continue;
-      void request<ProviderModelsResponse>(`/providers/${ref}/models`, { signal: controller.signal })
+      void request<ProviderModelsResponse>(`/providers/${encodeURIComponent(ref)}/models`, { signal: controller.signal })
         .then((result) => setModels((current) => ({ ...current, [ref]: result.models })))
         .catch(() => { if (!controller.signal.aborted) setModels((current) => ({ ...current, [ref]: [] })); });
     }
@@ -193,7 +196,9 @@ export function HomePage({ scans, findings, chatId, loading, refresh }: { scans:
       const result = targetId
         ? await request<ChatResponse>(`/chats/${encodeURIComponent(targetId)}/messages`, { method: "POST", body })
         : await request<ChatResponse>("/chats", { method: "POST", body });
-      setInput("");
+      // Clear only the text that was sent; a draft typed meanwhile (or a
+      // suggestion clicked over a draft) must not be wiped.
+      setInput((current) => (current === input ? "" : current));
       refreshSessions();
       if (!targetId) {
         // The new chat keeps the chosen project and model in its URL.
@@ -212,15 +217,19 @@ export function HomePage({ scans, findings, chatId, loading, refresh }: { scans:
 
   async function stop() {
     if (!chat) return;
-    try { setChat((await request<ChatResponse>(`/chats/${encodeURIComponent(chat.id)}/stop`, { method: "POST", body: "{}" })).chat); }
-    catch (failure) { setError(errorMessage(failure)); }
+    const targetId = chat.id;
+    try {
+      const result = await request<ChatResponse>(`/chats/${encodeURIComponent(targetId)}/stop`, { method: "POST", body: "{}" });
+      if (result.chat.id === targetId && chatId === targetId) setChat(result.chat);
+    } catch (failure) { setError(errorMessage(failure)); }
   }
 
   async function remove(id: string) {
     setSessions((current) => current?.filter((session) => session.id !== id));
-    try { await request(`/chats/${encodeURIComponent(id)}`, { method: "DELETE", body: "{}" }); }
-    catch (failure) { setError(errorMessage(failure)); refreshSessions(); }
-    if (id === chatId) navigate("home");
+    try {
+      await request(`/chats/${encodeURIComponent(id)}`, { method: "DELETE", body: "{}" });
+      if (id === chatId) navigate("home");
+    } catch (failure) { setError(errorMessage(failure)); refreshSessions(); }
   }
 
   const composer = (variant: "home" | "chat") => (
@@ -406,13 +415,13 @@ function ActionCard({ action, busy, blocked, onDecide }: { action: ChatAction; b
       </div>
       {action.detail.length > 0 && (
         <ul className="action-card-detail">
-          {action.detail.map((line) => <li key={line}>{line}</li>)}
+          {action.detail.map((line, index) => <li key={`${index}-${line}`}>{line}</li>)}
         </ul>
       )}
       {action.result && (state === "done" || state === "failed") && (
         <p className={state === "failed" ? "action-card-result action-card-failed" : "action-card-result"}>
           {action.result}
-          {action.link && state === "done" && (
+          {action.link && state === "done" && /^#\//.test(action.link) && (
             <a className="action-card-link" href={action.link}>View<ArrowUpRight size={12} /></a>
           )}
         </p>

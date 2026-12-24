@@ -75,7 +75,7 @@
   background: var(--fg);
 }
 @media (prefers-reduced-motion: reduce) {
-  .setup-dots li { transition: none; }
+  .setup-dots li, .setup-skip svg, .setup-list { transition: none; }
 }
 
 /* The surface shared by every list and card: the Home composer's raised panel. */

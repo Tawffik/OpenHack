@@ -7,10 +7,11 @@ import type { SVGProps, ReactNode } from "react";
  */
 export type IconProps = SVGProps<SVGSVGElement> & { size?: number };
 function NucleoSvg({
-  size = 16,
+  size: rawSize = 16,
   children,
   ...props
 }: IconProps & { children: ReactNode }) {
+  const size = Number.isFinite(rawSize) && rawSize > 0 ? rawSize : 16;
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

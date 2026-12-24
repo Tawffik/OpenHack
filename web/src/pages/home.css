@@ -749,3 +749,9 @@
 .composer-configure > svg {
   opacity: 0.8;
 }
+@media (hover: none) {
+  .history-delete { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-suggestions button, .composer, .composer-send, .work-log-chevron, .chat-chip, .history-row { transition: none; }
+}

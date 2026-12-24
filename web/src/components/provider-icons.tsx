@@ -94,12 +94,16 @@ export function ProviderIcon({
           {...props}
         />
       );
+    default: {
+      const { size = 16, ...rest } = props;
+      return <Plug size={size} role="img" aria-label="Unknown provider" {...(rest as object)} />;
+    }
   }
 }
 
 /** A brand mark for an OpenAI-compatible provider preset (see provider-brand-marks.ts). */
 export function BrandMark({ brand, size = 16, ...props }: Props & { brand: string }) {
-  const mark = brandMarks[brand];
+  const mark = Object.hasOwn(brandMarks, brand) ? brandMarks[brand] : undefined;
   if (!mark) return <Plug size={size} aria-hidden="true" />;
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" fillRule="evenodd" role="img" aria-label={mark.title} {...props} style={{ flexShrink: 0, ...props.style }}>

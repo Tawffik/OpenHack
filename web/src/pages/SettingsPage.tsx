@@ -93,7 +93,7 @@ export function SettingsPage({ tab: requested }: { tab?: string }) {
     if (!readyKey) return;
     const controller = new AbortController();
     for (const id of readyKey.split(",") as ProviderRef[]) {
-      void request<ProviderModelsResponse>(`/providers/${id}/models${listVersion ? "?refresh=1" : ""}`, { signal: controller.signal })
+      void request<ProviderModelsResponse>(`/providers/${encodeURIComponent(id)}/models${listVersion ? "?refresh=1" : ""}`, { signal: controller.signal })
         .then((result) => { if (!controller.signal.aborted) setLists((current) => ({ ...current, [id]: { models: result.models } })); })
         .catch((failure) => { if (!controller.signal.aborted) setLists((current) => ({ ...current, [id]: { error: errorMessage(failure) } })); });
     }
@@ -239,8 +239,15 @@ function LimitRow({ title, desc, value, min, max, step = 1, digits = 0, suffix, 
 }) {
   const [draft, setDraft] = useState(value);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const pending = useRef<number | undefined>(undefined);
+  const save = useRef(onSave);
+  save.current = onSave;
   useEffect(() => setDraft(value), [value]);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  // Leaving the tab with a save still waiting sends it now instead of dropping it.
+  useEffect(() => () => {
+    clearTimeout(timer.current);
+    if (pending.current !== undefined) save.current(pending.current);
+  }, []);
   const valid = Number.isFinite(draft) && draft >= min && draft <= max;
   return (
     <div className="settings-row">
@@ -260,7 +267,11 @@ function LimitRow({ title, desc, value, min, max, step = 1, digits = 0, suffix, 
           onValueChange={(next) => {
             setDraft(next);
             clearTimeout(timer.current);
-            if (Number.isFinite(next) && next >= min && next <= max && next !== value) timer.current = setTimeout(() => onSave(next), 500);
+            pending.current = undefined;
+            if (Number.isFinite(next) && next >= min && next <= max && next !== value) {
+              pending.current = next;
+              timer.current = setTimeout(() => { pending.current = undefined; onSave(next); }, 500);
+            }
           }}
         />
         <span className="settings-limit-suffix">{suffix ?? ""}</span>
