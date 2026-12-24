@@ -49,7 +49,7 @@ const SEVERITY_RANK: Record<string, number> = {
   medium: 2,
   low: 3,
 };
-const rank = (severity: string) => SEVERITY_RANK[severity] ?? 4;
+const rank = (severity: string) => (Object.hasOwn(SEVERITY_RANK, severity) ? SEVERITY_RANK[severity]! : 4);
 export type OpenClosed = "open" | "closed" | "all";
 /** The inbox lists code findings and pentest findings side by side. */
 export type InboxFinding = FindingRecord | PentestFindingRecord;
@@ -90,7 +90,7 @@ function useNarrow() {
 function foundAt(finding: InboxFinding): string | undefined {
   if (isPentestFinding(finding)) return dateTime(finding.foundAt);
   const stamp = Number(finding.scanId.split("-")[0]);
-  return Number.isFinite(stamp) && stamp > 0
+  return Number.isFinite(stamp) && stamp > 0 && stamp <= 8.64e15
     ? dateTime(new Date(stamp).toISOString())
     : undefined;
 }
@@ -142,7 +142,8 @@ export function FindingsInbox({
   const narrow = useNarrow();
   // Search and filters live in the URL, so a refresh keeps the same list.
   const [query, setQuery] = useUrlState("search", "");
-  const [severity, setSeverity] = useUrlState("severity", "all");
+  const [severityParam, setSeverity] = useUrlState("severity", "all");
+  const severity = ["all", "critical", "high", "medium", "low"].includes(severityParam) ? severityParam : "all";
   const [stateParam, setOpenClosed] = useUrlState("state", initialOpenClosed);
   const openClosed = (["open", "closed", "all"].includes(stateParam) ? stateParam : initialOpenClosed) as OpenClosed;
   // Off by default: uncertain findings are still worth a look.
@@ -731,7 +732,7 @@ export function FindingDetail({
               <>
                 <FindingMarkdown file={finding.file}>{`Written by the model from this code. Read it before you run it.${finding.poc.warnings?.length ? `\n\n**Check first:**\n${finding.poc.warnings.map(warning => `- ${warning}`).join("\n")}` : ""}`}</FindingMarkdown>
                 {finding.poc.prerequisites && <FindingMarkdown file={finding.file}>{`**Before you run it:** ${finding.poc.prerequisites}`}</FindingMarkdown>}
-                <CodeSnippet source={finding.poc.script} language={POC_FILE[finding.poc.language ?? "bash"]} />
+                <CodeSnippet source={finding.poc.script} language={finding.poc.language && Object.hasOwn(POC_FILE, finding.poc.language) ? POC_FILE[finding.poc.language] : undefined} />
                 {finding.poc.expected && <FindingMarkdown file={finding.file}>{`**Expected result:** ${finding.poc.expected}`}</FindingMarkdown>}
               </>
             ) : (
