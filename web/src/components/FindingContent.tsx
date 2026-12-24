@@ -68,7 +68,9 @@ export function Evidence({ heading, source }: { heading: string; source: unknown
  */
 export function inlineJson(text: string): string {
   let out = "", depth = 0, start = 0;
-  const prose = (part: string) => part.replace(/`/g, "\\`");
+  // Evidence is target-controlled: escape every markdown punctuation mark
+  // in prose so a sentence cannot become a live link, image or heading.
+  const prose = (part: string) => part.replace(/([\\`*_{}\[\]()#+\-.!|<>~])/g, "\\$1");
   const code = (part: string) => {
     const fence = "`".repeat(Math.max(0, ...(part.match(/`+/g) ?? []).map((run) => run.length)) + 1);
     const pad = part.startsWith("`") || part.endsWith("`") ? " " : "";
@@ -119,7 +121,12 @@ export function asMarkdown(value: unknown): string {
       .join("\n");
   }
   if (typeof value === "object") {
-    try { return "```json\n" + JSON.stringify(value, null, 2) + "\n```"; } catch { return String(value); }
+    try {
+      const json = JSON.stringify(value, null, 2);
+      const longest = Math.max(0, ...(json.match(/`+/g) ?? []).map((run) => run.length));
+      const fence = "`".repeat(Math.max(3, longest + 1));
+      return fence + "json\n" + json + "\n" + fence;
+    } catch { return String(value); }
   }
   return String(value);
 }
@@ -127,6 +134,12 @@ export function asMarkdown(value: unknown): string {
 export function FindingMarkdown({ children, file = "" }: { children: unknown; file?: string }) {
   const text = asMarkdown(children);
   return <div className="fd-prose"><Markdown components={{
+    // Finding text is model/target-controlled: same link policy as chat.
+    a: ({ href, children }) => {
+      if (href && /^https?:\/\//i.test(href)) return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
+      if (href && (/^mailto:/i.test(href) || href.startsWith("#/"))) return <a href={href}>{children}</a>;
+      return <>{children}</>;
+    },
     img: ({ alt }) => <>{alt}</>,
     pre: ({ node }) => {
       const code = node?.children[0];
