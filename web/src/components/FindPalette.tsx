@@ -70,7 +70,12 @@ export function FindPalette({
     if (!open) return;
     setQuery("");
     setActive(0);
-    void request<ChatsResponse>("/chats").then((result) => setChats(result.chats)).catch(() => {});
+    setChats([]);
+    let active = true;
+    void request<ChatsResponse>("/chats")
+      .then((result) => { if (active) setChats(result.chats); })
+      .catch(() => {});
+    return () => { active = false; };
   }, [open]);
 
   const results = useMemo(() => {
@@ -104,7 +109,7 @@ export function FindPalette({
     return out;
   }, [query, scans, findings, chats, theme, onTheme]);
 
-  const current = Math.min(active, Math.max(0, results.length - 1));
+  const current = Math.max(0, Math.min(active, Math.max(0, results.length - 1)));
   useEffect(() => {
     listRef.current?.querySelector(`[data-index="${current}"]`)?.scrollIntoView({ block: "nearest" });
   }, [current]);
@@ -138,7 +143,7 @@ export function FindPalette({
                 value={query}
                 onChange={(event) => { setQuery(event.target.value); setActive(0); }}
                 onKeyDown={(event) => {
-                  if (event.key === "ArrowDown") { event.preventDefault(); setActive(Math.min(results.length - 1, current + 1)); }
+                  if (event.key === "ArrowDown") { event.preventDefault(); setActive(Math.max(0, Math.min(results.length - 1, current + 1))); }
                   else if (event.key === "ArrowUp") { event.preventDefault(); setActive(Math.max(0, current - 1)); }
                   else if (event.key === "Enter") { event.preventDefault(); go(results[current]); }
                 }}
