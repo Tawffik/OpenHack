@@ -430,6 +430,7 @@ const changedSinceCard = (name: string) => new Error(`${name} was changed after 
 /** Runs a confirmed action. Returns the outcome text and where to see it. */
 export async function performAction(actions: ChatActions, action: { tool: string; payload: Record<string, unknown> }): Promise<{ result: string; link?: string }> {
   const p = action.payload;
+  if (action.tool !== "create_pentest" && typeof p.revision !== "string") throw new Error("This action card is out of date. Ask again for a new card.");
   if (action.tool === "create_pentest") {
     const pentest = await actions.pentests.create(p.input as EngagementInput);
     if (!p.startRun) return { result: `Created pentest ${pentest.name}.`, link: pentestLink(pentest.id) };
@@ -442,26 +443,26 @@ export async function performAction(actions: ChatActions, action: { tool: string
   }
   if (action.tool === "update_pentest") {
     const { pentest: current } = await actions.pentests.get(String(p.id));
-    if (p.revision !== undefined && current.updatedAt !== p.revision) throw changedSinceCard(current.name);
+    if (current.updatedAt !== p.revision) throw changedSinceCard(current.name);
     const pentest = await actions.pentests.update(String(p.id), p.patch as EngagementPatch);
     return { result: `Saved changes to ${pentest.name}.`, link: pentestLink(pentest.id, "settings") };
   }
   if (action.tool === "delete_pentest") {
     const { pentest: current, runs } = await actions.pentests.get(String(p.id));
     // A delete approves what the card listed: a pentest edited or run since then is asked about again.
-    if ((p.revision !== undefined && current.updatedAt !== p.revision) || (p.runs !== undefined && runs.length !== p.runs)) throw changedSinceCard(current.name);
+    if ((current.updatedAt !== p.revision) || (typeof p.runs !== "number" || runs.length !== p.runs)) throw changedSinceCard(current.name);
     await actions.pentests.remove(String(p.id));
     return { result: "Deleted the pentest.", link: pentestLink() };
   }
   if (action.tool === "start_pentest_run") {
     const { pentest } = await actions.pentests.get(String(p.id));
-    if (p.revision !== undefined && pentest.updatedAt !== p.revision) throw changedSinceCard(pentest.name);
+    if (pentest.updatedAt !== p.revision) throw changedSinceCard(pentest.name);
     const run = await actions.pentests.startRun(String(p.id));
     return { result: "Started the pentest run.", link: pentestLink(String(p.id), "runs", run.id) };
   }
   if (action.tool === "resume_pentest_run") {
     const { pentest } = await actions.pentests.get(String(p.id));
-    if (p.revision !== undefined && pentest.updatedAt !== p.revision) throw changedSinceCard(pentest.name);
+    if (pentest.updatedAt !== p.revision) throw changedSinceCard(pentest.name);
     const run = await actions.pentests.resumeRun(String(p.id), String(p.runId));
     return { result: "Resumed the pentest run.", link: pentestLink(String(p.id), "runs", run.id) };
   }

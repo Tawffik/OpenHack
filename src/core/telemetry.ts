@@ -101,7 +101,7 @@ export async function reportVersion(options: TelemetryOptions): Promise<"sent" |
       };
       if (env.OPENHACK_TELEMETRY_DEBUG === "1") console.error(`telemetry: ${JSON.stringify(body)}`);
       const response = await (options.fetch ?? fetch)(EVENT_URL, {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", redirect: "error", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body), signal: AbortSignal.timeout(5000),
       });
       await response.body?.cancel();
