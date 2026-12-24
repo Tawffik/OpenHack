@@ -14,16 +14,18 @@ export async function request<T>(
   { timeoutMs = 30_000, ...options }: RequestInit & { timeoutMs?: number } = {},
 ): Promise<T> {
   const timeout = AbortSignal.timeout(timeoutMs);
+  // Headers may arrive as a Headers instance or pairs, which spreading would
+  // silently drop; normalize first, then pin the dashboard marker the server
+  // checks so a caller cannot accidentally replace or lose it.
+  const headers = new Headers(options.headers);
+  if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  headers.set("X-OpenHack-Client", "dashboard");
   const response = await fetch(`/api${path}`, {
     ...options,
     signal: options.signal
       ? AbortSignal.any([options.signal, timeout])
       : timeout,
-    headers: {
-      "Content-Type": "application/json",
-      "X-OpenHack-Client": "dashboard",
-      ...options.headers,
-    },
+    headers,
     cache: "no-store",
   });
   const payload: unknown = await response.json().catch((error: unknown) => {
