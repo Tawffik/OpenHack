@@ -77,7 +77,7 @@ export function EntitySheet({ stack, findings, scans, onPush, onBack, onClose, o
             {current?.kind === "finding" && <FindingView key={current.key} findingKey={current.key} findings={findings} onSaved={onSaved} />}
             {current?.kind === "scan" && <ScanView key={current.id} scanId={current.id} scans={scans} onOpen={onPush} onChanged={onSaved} />}
             {current?.kind === "pentest" && <PentestView key={current.id} pentestId={current.id} findings={findings} onOpen={onPush} />}
-            {current?.kind === "run" && <RunView key={current.runId} pentestId={current.pentestId} runId={current.runId} findings={findings} onOpen={onPush} />}
+            {current?.kind === "run" && <RunView key={`${current.pentestId}:${current.runId}`} pentestId={current.pentestId} runId={current.runId} findings={findings} onOpen={onPush} />}
           </div>
         </BaseDialog.Popup>
       </BaseDialog.Portal>
@@ -176,13 +176,22 @@ function usePolled<T>(path: string, running: (value: T) => boolean) {
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
+    // A new path must not show the previous item's data while it loads.
+    setValue(undefined);
+    setError(null);
     const load = async () => {
       try {
         const result = await request<T>(path);
         if (!active) return;
         setValue(result);
+        setError(null);
         if (running(result)) timer = setTimeout(load, 3000);
-      } catch (failure) { if (active) setError(errorMessage(failure)); }
+      } catch (failure) {
+        if (!active) return;
+        // Keep polling through a transient failure instead of freezing on it.
+        setError(errorMessage(failure));
+        timer = setTimeout(load, 3000);
+      }
     };
     void load();
     return () => { active = false; clearTimeout(timer); };
@@ -194,13 +203,13 @@ function usePolled<T>(path: string, running: (value: T) => boolean) {
 
 function PentestView({ pentestId, findings, onOpen }: { pentestId: string; findings: InboxFinding[]; onOpen: (entry: SheetEntry) => void }) {
   const { value, error } = usePolled<PentestResponse>(`/pentests/${encodeURIComponent(pentestId)}`, (result) => result.runs.some((run) => run.state === "running" || run.state === "queued"));
-  if (error) return <SheetMessage>{error}</SheetMessage>;
-  if (!value) return <Loading />;
+  if (!value) return error ? <SheetMessage>{error}</SheetMessage> : <Loading />;
   const { pentest, runs } = value;
   const own = findings.filter((finding): finding is PentestFindingRecord => isPentestFinding(finding) && finding.engagementId === pentest.id && finding.validation !== "rejected");
   return (
     <div className="sheet-view">
       <div className="sheet-view-head"><h2 className="sheet-view-title">{pentest.name}</h2></div>
+      <ErrorBanner message={error} />
       {pentest.description && <p className="sheet-text">{pentest.description}</p>}
       <Facts items={[
         ["Target", <code key="t" className="sheet-code">{pentest.targetUrl}</code>],
@@ -230,14 +239,14 @@ function PentestView({ pentestId, findings, onOpen }: { pentestId: string; findi
 
 function RunView({ pentestId, runId, findings, onOpen }: { pentestId: string; runId: string; findings: InboxFinding[]; onOpen: (entry: SheetEntry) => void }) {
   const { value, error } = usePolled<PentestRunResponse>(`/pentests/${encodeURIComponent(pentestId)}/runs/${encodeURIComponent(runId)}`, (result) => result.run.state === "running" || result.run.state === "queued");
-  if (error) return <SheetMessage>{error}</SheetMessage>;
-  if (!value) return <Loading />;
+  if (!value) return error ? <SheetMessage>{error}</SheetMessage> : <Loading />;
   const run: PentestRunDetail = value.run;
   const reported = (run.report?.findings ?? []).filter((finding) => finding.validation !== "rejected");
   const listed = new Set(findings.map((finding) => finding.key));
   return (
     <div className="sheet-view">
       <div className="sheet-view-head"><h2 className="sheet-view-title">Run of {dateTime(run.startedAt)}</h2></div>
+      <ErrorBanner message={error} />
       <Facts items={[
         ["Status", <RunStatus key="s" state={run.state} paused={run.paused} />],
         ["Phase", run.phase],

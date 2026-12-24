@@ -24,12 +24,17 @@ export function CopyForAgent({
     <Button
       className={`button copy-agent ${className}`}
       disabled={disabled}
-      onClick={() =>
-        void navigator.clipboard
-          .writeText(markdown())
-          .then(() => setState("copied"))
-          .catch(() => setState("failed"))
-      }
+      onClick={() => {
+        try {
+          if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+          void navigator.clipboard
+            .writeText(markdown())
+            .then(() => setState("copied"))
+            .catch(() => setState("failed"));
+        } catch {
+          setState("failed");
+        }
+      }}
     >
       {state === "copied" ? <Check size={13} /> : <Copy size={13} />}
       <span aria-live="polite">

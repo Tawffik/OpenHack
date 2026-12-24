@@ -39,13 +39,14 @@ export function Select({
   required,
   ...aria
 }: SelectProps) {
+  const uniqueOptions = [...new Map(options.map((option) => [option.value, option])).values()];
   return (
     <BaseSelect.Root
       value={value}
       onValueChange={(next) => {
         if (next !== null) onValueChange(next);
       }}
-      items={options}
+      items={uniqueOptions}
       id={id}
       name={name}
       disabled={disabled}
@@ -56,10 +57,10 @@ export function Select({
         {...aria}
       >
         {prefix && <span className="select-prefix">{prefix}</span>}
-        {options.find((option) => option.value === value)?.icon}
+        {uniqueOptions.find((option) => option.value === value)?.icon}
         <BaseSelect.Value className="select-value" />
-        {options.find((option) => option.value === value)?.detail && (
-          <span className="select-detail">{options.find((option) => option.value === value)!.detail}</span>
+        {uniqueOptions.find((option) => option.value === value)?.detail && (
+          <span className="select-detail">{uniqueOptions.find((option) => option.value === value)!.detail}</span>
         )}
         <BaseSelect.Icon className="select-icon">
           <ChevronDown size={12} />
@@ -74,7 +75,7 @@ export function Select({
         >
           <BaseSelect.Popup className="select-popup">
             <BaseSelect.List className="select-list">
-              {options.map((option) => (
+              {uniqueOptions.map((option) => (
                 <BaseSelect.Item
                   key={option.value}
                   value={option.value}

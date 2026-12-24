@@ -27,7 +27,7 @@ function sniff(text: string): string {
   if (/^(node|deno|bun)$/.test(shebang)) return "javascript";
   if (/^ruby$/.test(shebang)) return "ruby";
   if (/^php$/.test(shebang)) return "php";
-  if (/^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) \S+ HTTP\/\d|^HTTP\/\d(\.\d)? \d{3}/.test(start)) return "http";
+  if (/^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|CONNECT|TRACE) \S+ HTTP\/\d|^HTTP\/\d(\.\d)? \d{3}/.test(start)) return "http";
   if (/^[[{]/.test(start)) {
     try { JSON.parse(text); return "json"; } catch { /* not JSON */ }
   }

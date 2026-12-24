@@ -89,11 +89,11 @@ function Link({ href, children }: { href?: string; children?: ReactNode }) {
   if (!href) return <>{children}</>;
   if (href.startsWith("#/")) {
     const [path = ""] = href.slice(2).split("?");
-    const [section, first, second, third] = path.split("/").map(decode);
-    if (section === "findings" && first) return <FindingChip findingKey={first} href={href} fallback={children} />;
+    const [section, first, second, third, fourth] = path.split("/").map(decode);
+    if (section === "findings" && first && !second) return <FindingChip findingKey={first} href={href} fallback={children} />;
     if (section === "scans" && first && !second) return <ScanChip scanId={first} href={href} fallback={children} />;
-    if (section === "pentests" && first && second === "runs" && third) return <RunChip pentestId={first} runId={third} href={href} fallback={children} />;
-    if (section === "pentests" && first) return <PentestChip pentestId={first} href={href} fallback={children} />;
+    if (section === "pentests" && first && second === "runs" && third && !fourth) return <RunChip pentestId={first} runId={third} href={href} fallback={children} />;
+    if (section === "pentests" && first && !second) return <PentestChip pentestId={first} href={href} fallback={children} />;
     return <a className="chat-link" href={href}>{children}</a>;
   }
   if (/^https?:\/\//i.test(href)) return <a className="chat-link" href={href} target="_blank" rel="noopener noreferrer">{children}</a>;

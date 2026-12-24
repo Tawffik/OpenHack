@@ -28,9 +28,9 @@ export function NumberInput({
       {...props}
       value={Number.isFinite(value) ? value : null}
       onValueChange={(next) => onValueChange(next ?? Number.NaN)}
-      step={step}
-      smallStep={step}
-      format={{ useGrouping: false, maximumFractionDigits: fractionDigits }}
+      step={Number.isFinite(step) && step > 0 ? step : 1}
+      smallStep={Number.isFinite(step) && step > 0 ? step : 1}
+      format={{ useGrouping: false, maximumFractionDigits: Number.isFinite(fractionDigits) ? Math.min(20, Math.max(0, Math.trunc(fractionDigits))) : 0 }}
       className="number-field"
     >
       <NumberField.Group className="control-field number-group">

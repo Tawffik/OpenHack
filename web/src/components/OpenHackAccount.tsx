@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { AccountResponse, AccountView } from "../../../src/shared/account";
 import { ApiError, errorMessage, request } from "../api";
 import { Button } from "./controls/Button";
@@ -10,7 +10,10 @@ export function useOpenHackAccount() {
   const [error, setError] = useState<string | null>(null);
   /** False when this install has the account turned off (the server answers 404). */
   const [available, setAvailable] = useState(true);
+  const loading = useRef(false);
   const load = useCallback(async (signal?: AbortSignal) => {
+    if (loading.current) return;
+    loading.current = true;
     try {
       setAccount((await request<AccountResponse>("/account", { signal })).account);
       setError(null);
@@ -18,6 +21,8 @@ export function useOpenHackAccount() {
       if (signal?.aborted) return;
       if (failure instanceof ApiError && failure.status === 404) setAvailable(false);
       else setError(errorMessage(failure));
+    } finally {
+      loading.current = false;
     }
   }, []);
   useEffect(() => {
@@ -36,7 +41,7 @@ export function useOpenHackAccount() {
 
 /** Settings → OpenHack account: the optional sign-in that lets pentests receive email. */
 export function OpenHackAccountSettings() {
-  const { account, setAccount, error, setError } = useOpenHackAccount();
+  const { account, setAccount, error, setError, available } = useOpenHackAccount();
   const [busy, setBusy] = useState(false);
 
   async function act(path: "/account/sign-in" | "/account/sign-out") {
@@ -63,7 +68,9 @@ export function OpenHackAccountSettings() {
         </div>
       </div>
       <ErrorBanner message={error ?? account?.error ?? null} />
-      {!account ? (
+      {!available ? (
+        <p className="helper">Account sign-in is not available on this install.</p>
+      ) : !account ? (
         !error && <Loading />
       ) : (
         <div className="settings-rows">
@@ -90,9 +97,13 @@ export function OpenHackAccountSettings() {
                 <span className="settings-row-desc">Open OpenHack, check the code matches, and choose an organization. This page updates when you are signed in.</span>
               </div>
               <div className="settings-row-control account-actions">
-                <a className="button primary" href={account.pending.verificationUrl} target="_blank" rel="noreferrer">
-                  Open OpenHack
-                </a>
+                {/^https:\/\//i.test(account.pending.verificationUrl) ? (
+                  <a className="button primary" href={account.pending.verificationUrl} target="_blank" rel="noopener noreferrer">
+                    Open OpenHack
+                  </a>
+                ) : (
+                  <span className="settings-row-desc">Open OpenHack in your browser to approve the code.</span>
+                )}
                 <Button className="button" disabled={busy} onClick={() => void act("/account/sign-out")}>
                   Cancel
                 </Button>

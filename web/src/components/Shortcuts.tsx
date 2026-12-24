@@ -75,6 +75,7 @@ export function GlobalShortcuts({ onFind }: { onFind: () => void }) {
       const key = event.key.toLowerCase();
       if (pendingSince && Date.now() - pendingSince < SEQUENCE_MS) {
         pendingSince = 0;
+        if (event.shiftKey) return;
         const page = (Object.keys(NAV_SHORTCUT_LETTERS) as Page[]).find((item) => NAV_SHORTCUT_LETTERS[item]!.toLowerCase() === key);
         if (page) {
           event.preventDefault();

@@ -33,7 +33,8 @@ export function ModelPicker({ groups, provider, model, onChange }: {
           <Menu.Popup className="select-popup model-picker">
             {groups.map((group) => {
               // A provider that can't list models still offers its saved model.
-              const items = group.models?.length ? group.models : group.current ? [{ id: group.current, label: group.current }] : [];
+              const listed = group.models?.length ? group.models : group.current ? [{ id: group.current, label: group.current }] : [];
+              const items = [...new Map(listed.map((item) => [item.id, item])).values()];
               return (
                 <Menu.SubmenuRoot key={group.ref}>
                   <Menu.SubmenuTrigger className="select-item model-picker-provider" data-active={group.ref === provider ? "true" : undefined}>
