@@ -244,7 +244,7 @@ export function Onboarding({
         const saved = preview ? {} : result.settings.onboarding ?? {};
         progress.current = saved;
         const ready = (ref?: ProviderRef) => !!ref && !!result.settings.providers.find((item) => item.id === ref)?.ready;
-        let resume = saved.step ?? -1;
+        let resume = Number.isInteger(saved.step) ? Math.min(3, Math.max(-1, saved.step!)) : -1;
         if (resume >= 1 && !ready(saved.provider)) resume = 0;
         if (resume >= 3 && !saved.path) resume = 2;
         if (resume >= 1) setProvider(saved.provider);
@@ -285,7 +285,7 @@ export function Onboarding({
     void request<ProviderModelsResponse>(`/providers/${provider}/models`, { signal: controller.signal })
       .then((result) => {
         if (controller.signal.aborted) return;
-        setModels(result.models);
+        setModels([...new Map(result.models.map((model) => [model.id, model])).values()]);
         const fallback = isCustomRef(provider) ? undefined : providerDefinitions[provider].defaultModel;
         const listed = (id: string | undefined) => !!id && result.models.some((model) => model.id === id);
         // Preselect a listed model; the custom ID field only ever holds what the user types.
