@@ -21,13 +21,14 @@ export const customEndpointSchema = z.object({
   /** Stable id; the provider ref for this endpoint is `custom:<id>`. */
   id: z.string().regex(/^[a-f0-9-]{36}$/),
   name: z.string().trim().min(1).max(60),
-  baseUrl: z.string().trim().max(2048).url().refine(value => /^https?:\/\//i.test(value), "Use an http or https URL."),
+  baseUrl: z.string().trim().max(2048).url().refine(value => /^https?:\/\//i.test(value), "Use an http or https URL.").refine(value => { try { const url = new URL(value); return !url.username && !url.password && !url.search && !url.hash; } catch { return false; } }, "Use a base URL without credentials, a query or a fragment; the key is saved separately."),
   /** "chat_completions" (POST /chat/completions) or "responses" (POST /responses). */
   api: z.enum(["chat_completions", "responses"]),
   /** "bearer": Authorization: Bearer <key>; "header": the key in `header`; "none": no key. */
   auth: z.enum(["bearer", "header", "none"]),
   header: z.string().trim().max(100).regex(/^[A-Za-z0-9-]*$/, "Header names use letters, digits and dashes.").default(""),
-}).strict().refine(value => value.auth !== "header" || value.header.length > 0, { message: "Name the header that carries the key.", path: ["header"] });
+}).strict().refine(value => value.auth !== "header" || value.header.length > 0, { message: "Name the header that carries the key.", path: ["header"] })
+  .refine(value => !["host", "content-length", "transfer-encoding", "connection"].includes(value.header.toLowerCase()), { message: "That header is set by the HTTP client and cannot carry the key.", path: ["header"] });
 export type CustomEndpoint = z.infer<typeof customEndpointSchema>;
 
 /** Up to this many custom endpoints may be saved. */

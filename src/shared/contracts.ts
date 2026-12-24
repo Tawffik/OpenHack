@@ -1,16 +1,16 @@
 import { z } from "zod";
-import { customEndpointsSchema, providerIds, isCustomRef, type ProviderRef, type ProviderStatus } from "./providers";
+import { customEndpointsSchema, providerIds, type ProviderRef, type ProviderStatus } from "./providers";
 import { reasoningEfforts } from "../harnesses/code-scanning/openai";
 import type { Finding, Report, Status } from "../harnesses/code-scanning/types";
 export type { Finding, Report, Severity, Status } from "../harnesses/code-scanning/types";
 
 const modelSchema = z.string().trim().min(1).max(200);
-const providerRefSchema = z.string().refine(value => (providerIds as readonly string[]).includes(value) || isCustomRef(value), "Unknown provider.").transform(value => value as ProviderRef);
+const providerRefSchema = z.string().refine(value => (providerIds as readonly string[]).includes(value) || /^custom:[a-f0-9-]{36}$/.test(value), "Unknown provider.").transform(value => value as ProviderRef);
 export const settingsSchema = z.object({
   provider: providerRefSchema,
   model: modelSchema,
   /** Each provider ref's own default model; `model` is the default provider's. */
-  models: z.record(z.string(), modelSchema).optional(),
+  models: z.record(z.string(), modelSchema).refine(models => Object.keys(models).length <= 25 && Object.keys(models).every(key => (providerIds as readonly string[]).includes(key) || /^custom:[a-f0-9-]{36}$/.test(key)), "Unknown provider in models.").optional(),
   /** Saved custom OpenAI-compatible endpoints; each is the provider ref `custom:<id>`. */
   customEndpoints: customEndpointsSchema.optional(),
   /** The most agents a scan runs at once; the scanner starts only as many as it has work for. */
