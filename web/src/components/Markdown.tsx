@@ -12,16 +12,17 @@ export function Markdown({ text }: { text: string }) {
 
 type ListItem = { indent: number; ordered: boolean; text: string };
 
-function blocks(lines: string[]): ReactNode[] {
+function blocks(lines: string[], depth = 0): ReactNode[] {
   const out: ReactNode[] = [];
   let i = 0;
   while (i < lines.length) {
     const line = lines[i]!;
-    const fence = line.match(/^\s*```\s*([\w+-]*)/);
+    const fence = line.match(/^\s*(`{3,})\s*([\w+-]*)/);
     if (fence) {
+      const closing = new RegExp(`^\\s*\`{${fence[1]!.length},}\\s*$`);
       const code: string[] = [];
       i++;
-      while (i < lines.length && !/^\s*```/.test(lines[i]!)) code.push(lines[i++]!);
+      while (i < lines.length && !closing.test(lines[i]!)) code.push(lines[i++]!);
       i++;
       out.push(<pre key={out.length} className="code-block"><code>{code.join("\n")}</code></pre>);
       continue;
@@ -39,7 +40,10 @@ function blocks(lines: string[]): ReactNode[] {
     if (/^\s*>/.test(line)) {
       const quote: string[] = [];
       while (i < lines.length && /^\s*>/.test(lines[i]!)) quote.push(lines[i++]!.replace(/^\s*>\s?/, ""));
-      out.push(<blockquote key={out.length}>{blocks(quote)}</blockquote>);
+      // Cap nesting: model output with thousands of ">" must not overflow the stack.
+      out.push(depth >= 20
+        ? <p key={out.length}>{inline(quote.join(" "))}</p>
+        : <blockquote key={out.length}>{blocks(quote, depth + 1)}</blockquote>);
       continue;
     }
     if (listItem(line)) {
@@ -70,7 +74,7 @@ function listItem(line: string): ListItem | null {
 }
 
 /** Items indented deeper than the first one nest under the item before them. */
-function List({ items }: { items: ListItem[] }) {
+function List({ items, depth = 0 }: { items: ListItem[]; depth?: number }) {
   const base = items[0]!.indent;
   const groups: { item: ListItem; children: ListItem[] }[] = [];
   for (const item of items) {
@@ -83,14 +87,16 @@ function List({ items }: { items: ListItem[] }) {
       {groups.map(({ item, children }, index) => (
         <li key={index}>
           {inline(item.text)}
-          {children.length > 0 && <List items={children} />}
+          {children.length > 0 && (depth >= 20
+            ? <ul>{children.map((child, childIndex) => <li key={childIndex}>{inline(child.text)}</li>)}</ul>
+            : <List items={children} depth={depth + 1} />)}
         </li>
       ))}
     </Tag>
   );
 }
 
-const INLINE = /(`[^`]+`)|(\*\*[^*]+\*\*|__[^_]+__)|(\*[^*\s][^*]*\*|_[^_\s][^_]*_)|(\[[^\]]+\]\((https?:\/\/[^\s)]+)\))/g;
+const INLINE = /(`[^`]+`)|(\*\*[^*]+\*\*|__[^_]+__)|(\*[^*\s][^*]*\*|_[^_\s][^_]*_)|(\[[^\]]+\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\))/g;
 
 function inline(text: string): ReactNode[] {
   const out: ReactNode[] = [];
