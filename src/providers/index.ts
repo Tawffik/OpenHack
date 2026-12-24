@@ -39,10 +39,10 @@ export function createClient(settings: Settings, saved: ApiCredentials = {}): Ag
 }
 
 /** One status row per saved custom endpoint. */
-function customStatuses(endpoints: CustomEndpoint[], saved: ApiCredentials): ProviderStatus[] {
+function customStatuses(endpoints: CustomEndpoint[], saved: ApiCredentials, credentials: ApiCredentials): ProviderStatus[] {
   return endpoints.map(endpoint => {
     const slot = customKeyName(endpoint.id);
-    const ready = endpoint.auth === "none" || !!saved[slot];
+    const ready = endpoint.auth === "none" || !!credentials[slot];
     return {
       id: customRef(endpoint.id), ready, savedKeyConfigured: !!saved[slot], ...(saved[slot] ? { credentialSource: "saved" as const } : {}),
       detail: ready ? `${endpoint.name} at ${endpoint.baseUrl}` : `Add the API key for ${endpoint.name}.`,
@@ -76,7 +76,7 @@ export async function providerStatuses(refresh = false, saved: ApiCredentials = 
     apiStatus("openai"),
     apiStatus("anthropic"),
     apiStatus("morph"),
-    ...customStatuses(customEndpoints, credentials),
+    ...customStatuses(customEndpoints, saved, credentials),
     ...await subscriptionStatuses(refresh),
   ];
 }

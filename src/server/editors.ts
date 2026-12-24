@@ -153,6 +153,7 @@ export function lineArguments(style: Style, file: string, line: number): string[
 }
 
 export async function openFindingSource(finding: FindingRecord, selected?: string) {
+  if (!Number.isInteger(finding.line) || finding.line < 1) throw new Error("The cited line is not valid.");
   const { installed, inventory } = await catalog();
   const editor = installed.find(app => app.id === (selected ?? inventory.automatic));
   if (!editor) throw new Error("No matching source editor is available. Check Source editor in Settings.");

@@ -91,7 +91,11 @@ export async function morphCatalog(request: NonNullable<ModelListOptions["reques
   if (!response.ok) { await response.body?.cancel().catch(() => {}); throw new Error(`Morph could not list models (HTTP ${response.status}).`); }
   const catalog = morphCatalogSchema.parse(await readJsonLimited(response, MAX_LIST_BYTES));
   const seen = new Set<string>();
-  const perMillion = (value: string | undefined) => value === undefined ? undefined : Number(value) * 1_000_000;
+  const perMillion = (value: string | undefined) => {
+    if (value === undefined) return undefined;
+    const price = Number(value) * 1_000_000;
+    return Number.isFinite(price) && price >= 0 ? price : undefined;
+  };
   return catalog.data.flatMap(model => {
     if (seen.has(model.id) || model.variant) return [];
     seen.add(model.id);

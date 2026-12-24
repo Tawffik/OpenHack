@@ -16,7 +16,13 @@ export async function readJsonLimited(response: Response, limit: number, label =
     await response.body?.cancel().catch(() => {});
     throw new ResponseTooLargeError(`${label} sent a response larger than ${Math.round(limit / 1024 / 1024)} MB.`);
   }
-  if (!response.body) return JSON.parse(await response.text());
+  if (!response.body) {
+    const text = await response.text();
+    if (new TextEncoder().encode(text).byteLength > limit) {
+      throw new ResponseTooLargeError(`${label} sent a response larger than ${Math.round(limit / 1024 / 1024)} MB.`);
+    }
+    return JSON.parse(text);
+  }
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
