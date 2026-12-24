@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import type { SettingsResponse, SettingsView } from "../../../src/shared/contracts";
 import { customEndpointSchema, customKeyName, type CustomEndpoint, type ProviderStatus } from "../../../src/shared/providers";
 import { errorMessage, request } from "../api";
@@ -36,6 +36,9 @@ export function CustomEndpointDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const hasKey = !!status?.savedKeyConfigured;
+  // Reused across retries: if saving the key fails after the endpoint was
+  // saved, a fresh id would add a duplicate endpoint on the next submit.
+  const pendingId = useRef<string>();
 
   function show() {
     setDraft(existing ?? EMPTY);
@@ -51,7 +54,11 @@ export function CustomEndpointDialog({
   async function submit(event: FormEvent) {
     event.preventDefault();
     event.stopPropagation();
-    const id = existing?.id ?? crypto.randomUUID();
+    if (key.trim() && /\s/.test(key.trim())) {
+      setError("Enter an API key without whitespace.");
+      return;
+    }
+    const id = existing?.id ?? (pendingId.current ??= crypto.randomUUID());
     const parsed = customEndpointSchema.safeParse({ ...draft, id, header: draft.auth === "header" ? draft.header : "" });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Check the endpoint settings.");
@@ -74,6 +81,7 @@ export function CustomEndpointDialog({
         result = await request<SettingsResponse>(`/providers/${slot}/credentials`, { method: "DELETE", body: "{}" });
       }
       onMetadata(result.settings);
+      pendingId.current = undefined;
       setOpen(false);
       if (inline) { setDraft(EMPTY); setKey(""); }
     } catch (failure) {
