@@ -14,7 +14,7 @@ import type {
   SettingsResponse,
 } from "../../src/shared/contracts";
 import type { PentestFindingRecord, PentestFindingsResponse } from "../../src/shared/pentest";
-import { request, errorMessage } from "./api";
+import { request, errorMessage, ApiError } from "./api";
 import { GroundMark, GoldGroundMark, ErrorBanner, OpenHackLogo } from "./components/ui";
 import {
   IconNavOverview,
@@ -183,17 +183,22 @@ export function App() {
       const [scanResult, findingResult, pentestResult] = await Promise.all([
         request<ScansResponse>("/scans", { signal }),
         request<FindingsResponse>("/findings", { signal }),
-        // An install without the pentest engine still shows code findings.
-        request<PentestFindingsResponse>("/pentests/findings", { signal }).catch(() => ({ findings: [] })),
+        // An install without the pentest engine still shows code findings;
+        // any other failure keeps the last pentest findings instead of
+        // flashing an empty list that looks like they were all resolved.
+        request<PentestFindingsResponse>("/pentests/findings", { signal }).catch((failure: unknown) =>
+          failure instanceof ApiError && failure.status === 404 ? { findings: [] } : null),
       ]);
       if (!refreshGate.owns(signal)) return;
       // The whole record: progress, phases, usage and notes change without the state changing.
       const scanSig = JSON.stringify(scanResult.scans);
       const findingSig = JSON.stringify(findingResult.findings);
-      const pentestSig = JSON.stringify(pentestResult.findings);
       if (scanSig !== sigs.current.scans) { sigs.current.scans = scanSig; setScans(scanResult.scans); }
       if (findingSig !== sigs.current.findings) { sigs.current.findings = findingSig; setFindings(findingResult.findings); }
-      if (pentestSig !== sigs.current.pentest) { sigs.current.pentest = pentestSig; setPentestFindings(pentestResult.findings); }
+      if (pentestResult) {
+        const pentestSig = JSON.stringify(pentestResult.findings);
+        if (pentestSig !== sigs.current.pentest) { sigs.current.pentest = pentestSig; setPentestFindings(pentestResult.findings); }
+      }
       setError(null);
     } catch (failure) {
       if (refreshGate.owns(signal)) setError(errorMessage(failure));
@@ -359,7 +364,7 @@ export function App() {
       <div className="main-frame">
       <main id="main-content" className="main" tabIndex={-1}>
         <ErrorBanner message={error} />
-        <ErrorBoundary resetKey={`${route.page}/${route.id ?? ""}/${route.sub ?? ""}`} where="this page">
+        <ErrorBoundary resetKey={`${route.page}/${route.id ?? ""}/${route.sub ?? ""}/${route.extra ?? ""}/${route.more.join("/")}`} where="this page">
           {route.page === "home" && (
             <HomePage scans={scans} findings={allFindings} chatId={route.id} loading={loading} refresh={refresh} />
           )}

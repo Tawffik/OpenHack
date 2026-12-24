@@ -80,6 +80,19 @@ describe("dashboard API failures", () => {
     expect(observed?.signal?.aborted).toBe(true);
   });
 
+  test("Headers-instance headers survive and the dashboard marker cannot be replaced", async () => {
+    let observed: RequestInit | undefined;
+    spyOn(globalThis, "fetch").mockImplementation(Object.assign(async (_url: URL | RequestInfo, options?: RequestInit) => {
+      observed = options;
+      return Response.json({ scans: [] });
+    }, { preconnect: fetch.preconnect }));
+    await request("/scans", { headers: new Headers({ "X-Custom": "kept", "X-OpenHack-Client": "spoofed" }) });
+    const headers = new Headers(observed?.headers);
+    expect(headers.get("X-Custom")).toBe("kept");
+    expect(headers.get("X-OpenHack-Client")).toBe("dashboard");
+    expect(headers.get("Content-Type")).toBe("application/json");
+  });
+
   test("timeout guidance accounts for mutations that may already have completed", () => {
     expect(errorMessage(new DOMException("timeout", "TimeoutError"))).toContain(
       "Check the current state before retrying",

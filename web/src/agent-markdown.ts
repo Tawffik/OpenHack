@@ -2,11 +2,17 @@ import { codeLanguage } from "./code-language";
 import type { Finding, FindingRecord } from "../../src/shared/contracts";
 import type { PentestFindingRecord } from "../../src/shared/pentest";
 
-/** A fenced block whose fence is longer than any run of backticks inside, so the text cannot close it early. */
+/** One line with no backticks, for titles and inline-code spans: a finding field
+ * must not be able to start a new heading or close the span around it. */
+const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim().replace(/`/g, "'");
+
+/** A fenced block whose fence is longer than any run of backticks inside, so the text cannot close it early.
+ * The language is a model-supplied label, so only its first plain token may ride on the fence line. */
 export function fenced(text: string, language = ""): string {
   const longest = Math.max(2, ...(text.match(/`+/g) ?? []).map(run => run.length));
   const fence = "`".repeat(longest + 1);
-  return `${fence}${language}\n${text}\n${fence}\n`;
+  const label = language.match(/^[A-Za-z0-9_+.#-]+/)?.[0] ?? "";
+  return `${fence}${label}\n${text}\n${fence}\n`;
 }
 
 const ORDER = ["critical", "high", "medium", "low"];
@@ -21,17 +27,17 @@ export function findingMarkdown(
     finding.endLine && finding.endLine !== finding.line
       ? `${finding.line}-${finding.endLine}`
       : `${finding.line}`;
-  let md = `${heading} ${finding.title}\n\n`;
-  md += `**Severity:** ${finding.severity.toUpperCase()}\n`;
-  md += `**Category:** ${finding.cwe}\n`;
-  md += `**File:** \`${root ? `${root}/` : ""}${finding.file}:${range}\`\n`;
+  let md = `${heading} ${oneLine(finding.title)}\n\n`;
+  md += `**Severity:** ${oneLine(finding.severity.toUpperCase())}\n`;
+  md += `**Category:** ${oneLine(finding.cwe)}\n`;
+  md += `**File:** \`${oneLine(`${root ? `${root}/` : ""}${finding.file}:${range}`)}\`\n`;
   md += `\n### Description\n\n${finding.summary}\n`;
   if (finding.impact) md += `\n### Impact\n\n${finding.impact}\n`;
   if (finding.evidence) md += `\n### Vulnerable Code\n\n${fenced(finding.evidence, codeLanguage(finding.file))}`;
   if (finding.dataFlow) md += `\n### Data Flow\n\n${finding.dataFlow}\n`;
   if (finding.poc?.status === "written" && finding.poc.script) {
     md += `\n### Proof of Concept (not run)\n\nWritten by a model from the scanned code. Read it before running it.\n\n`;
-    if (finding.poc.warnings?.length) md += `Check first:\n${finding.poc.warnings.map(warning => `- ${warning}`).join("\n")}\n\n`;
+    if (finding.poc.warnings?.length) md += `Check first:\n${finding.poc.warnings.map(warning => `- ${oneLine(warning)}`).join("\n")}\n\n`;
     if (finding.poc.prerequisites) md += `${finding.poc.prerequisites}\n\n`;
     md += fenced(finding.poc.script, finding.poc.language ?? "");
     if (finding.poc.expected) md += `\nExpected: ${finding.poc.expected}\n`;
@@ -52,7 +58,7 @@ export function findingsMarkdown(
   if (sorted.length === 1)
     return findingMarkdown(sorted[0]!, sorted[0]!.root ?? context.root);
   const scope = context.project
-    ? `in \`${context.project}\`${context.root ? ` (\`${context.root}\`)` : ""}`
+    ? `in \`${oneLine(context.project)}\`${context.root ? ` (\`${oneLine(context.root)}\`)` : ""}`
     : "across these projects";
   let md = `# Fix ${sorted.length} security findings ${scope}\n\n`;
   md +=
@@ -71,11 +77,11 @@ export function findingsMarkdown(
 
 /** A pentest finding as a task: reproduce against the running app, fix the cause, re-run the proof. */
 export function pentestFindingMarkdown(finding: PentestFindingRecord, heading = "##") {
-  let md = `${heading} ${finding.title}\n\n`;
-  md += `**Severity:** ${finding.severity.toUpperCase()}\n`;
-  md += `**Category:** ${finding.cwe}${finding.vulnerability_class ? ` (${finding.vulnerability_class})` : ""}\n`;
-  md += `**Endpoint:** \`${finding.endpoint}\`\n`;
-  md += `**Target:** ${finding.targetUrl}\n`;
+  let md = `${heading} ${oneLine(finding.title)}\n\n`;
+  md += `**Severity:** ${oneLine(finding.severity.toUpperCase())}\n`;
+  md += `**Category:** ${oneLine(finding.cwe)}${finding.vulnerability_class ? ` (${oneLine(finding.vulnerability_class)})` : ""}\n`;
+  md += `**Endpoint:** \`${oneLine(finding.endpoint)}\`\n`;
+  md += `**Target:** ${oneLine(finding.targetUrl ?? "")}\n`;
   if (finding.impact) md += `\n### Impact\n\n${finding.impact}\n`;
   if (finding.steps) md += `\n### Steps to Reproduce\n\n${finding.steps}\n`;
   if (finding.request_evidence) md += `\n### Request\n\n${fenced(finding.request_evidence, "http")}`;
