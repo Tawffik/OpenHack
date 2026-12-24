@@ -129,7 +129,7 @@ export function FolderPicker({
               checked={showHidden}
               onCheckedChange={(checked) => {
                 setShowHidden(checked);
-                void load(listing?.path, checked);
+                void load(listing?.path ?? (path.trim() || undefined), checked);
               }}
             />
             Show hidden
