@@ -106,7 +106,7 @@ export function SourceLocation({ findingKey, location }: { findingKey: string; l
           <label className="editor-option" key={editor.id}>
             <input ref={selected === editor.id ? selectedOption : undefined} type="radio" name="source-editor" value={editor.id} checked={selected === editor.id}
               onChange={() => setSelected(editor.id)} />
-            {editor.icon ? <img src={editor.icon} alt="" width="32" height="32" /> : <span className="editor-initial" aria-hidden="true">{editor.name[0]}</span>}
+            {editor.icon && /^(data:image\/|\/)/.test(editor.icon) ? <img src={editor.icon} alt="" width="32" height="32" /> : <span className="editor-initial" aria-hidden="true">{editor.name[0] ?? "?"}</span>}
             <span>{editor.name}</span>
             {editor.id === inventory.automatic && <small>Default</small>}
             {selected === editor.id && <Check size={14} />}
