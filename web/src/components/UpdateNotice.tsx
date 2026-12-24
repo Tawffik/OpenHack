@@ -15,7 +15,9 @@ const dismissedKey = "openhack-update-dismissed";
 export function UpdateNotice() {
   const stale = useStaleBuild();
   const { view, target, error } = useUpdate();
-  const [dismissed, setDismissed] = useState(() => sessionStorage.getItem(dismissedKey));
+  const [dismissed, setDismissed] = useState<string | null>(() => {
+    try { return sessionStorage.getItem(dismissedKey); } catch { return null; }
+  });
   useEffect(() => {
     void loadUpdate();
     const timer = setInterval(() => void loadUpdate(), 60 * 60_000);
@@ -23,7 +25,7 @@ export function UpdateNotice() {
   }, []);
 
   if (target) {
-    const percent = view?.state === "downloading" && view.progress !== undefined ? ` ${Math.round(view.progress * 100)}%` : "";
+    const percent = view?.state === "downloading" && view.progress !== undefined && Number.isFinite(view.progress) ? ` ${Math.round(Math.min(1, Math.max(0, view.progress)) * 100)}%` : "";
     const step = view?.state === "installing" ? "Installing" : view?.state === "restarting" ? "Restarting on" : "Downloading";
     return (
       <div className="update-notice" role="status">
@@ -44,7 +46,7 @@ export function UpdateNotice() {
     );
   }
   if (!view?.available || !view.latest || dismissed === view.latest) return null;
-  const dismiss = () => { sessionStorage.setItem(dismissedKey, view.latest!); setDismissed(view.latest!); };
+  const dismiss = () => { try { sessionStorage.setItem(dismissedKey, view.latest!); } catch { /* storage unavailable */ } setDismissed(view.latest!); };
   return (
     <div className="update-notice" role="status">
       <span className="update-notice-text">
