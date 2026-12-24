@@ -409,7 +409,6 @@ kbd,
 }
 button.sidebar-link {
   cursor: pointer;
-  outline: none;
 }
 .sidebar-theme {
   display: flex;
@@ -1535,6 +1534,7 @@ button.sidebar-link {
   *:before,
   *:after {
     animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }

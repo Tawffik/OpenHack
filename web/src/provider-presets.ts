@@ -16,7 +16,16 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
   { key: "cerebras", brand: "cerebras", label: "Cerebras", baseUrl: "https://api.cerebras.ai/v1" },
 ];
 
-export const normalizeUrl = (url: string) => url.trim().replace(/\/+$/, "").toLowerCase();
+// Scheme and host are case-insensitive; the path is not, so a custom endpoint
+// at /V1 is not the preset at /v1. Credentials in the URL never match a preset.
+export const normalizeUrl = (url: string) => {
+  const trimmed = url.trim().replace(/\/+$/, "");
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.username || parsed.password) return trimmed;
+    return `${parsed.protocol.toLowerCase()}//${parsed.host.toLowerCase()}${parsed.pathname.replace(/\/+$/, "")}${parsed.search}${parsed.hash}`;
+  } catch { return trimmed; }
+};
 
 /** The preset a saved endpoint was made from, if its URL is a preset's. */
 export function presetForUrl(baseUrl: string): ProviderPreset | undefined {
