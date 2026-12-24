@@ -19,7 +19,7 @@ import { ChevronDown, Plus } from "./nucleo-icons";
 import { Input } from "./controls/Input";
 import { ErrorBanner } from "./ui";
 import { errorMessage, request } from "../api";
-import { PROVIDER_PRESETS, normalizeUrl, presetForUrl, type ProviderPreset } from "../provider-presets";
+import { PROVIDER_PRESETS, normalizeUrl, type ProviderPreset } from "../provider-presets";
 
 export type ModelLists = Partial<Record<ProviderRef, { models?: ProviderModel[]; error?: string }>>;
 
@@ -80,13 +80,18 @@ export function ProviderSettings({
   const endpoints = settings.customEndpoints ?? [];
   // Built-in providers, then the hosted presets (a preset with a saved endpoint
   // shows as that endpoint, with its brand mark), then other custom endpoints.
+  // Only the first endpoint saved for a preset stands in for that preset;
+  // duplicates stay listed as custom rows so they can be edited or removed.
+  const presetSavedIds = new Set(
+    PROVIDER_PRESETS.map((preset) => endpoints.find((endpoint) => normalizeUrl(endpoint.baseUrl) === normalizeUrl(preset.baseUrl))?.id).filter(Boolean),
+  );
   const entries: ({ kind: "ref"; ref: ProviderRef; brand?: string } | { kind: "preset"; preset: ProviderPreset })[] = [
     ...BASE_ORDER.map((ref) => ({ kind: "ref" as const, ref })),
     ...PROVIDER_PRESETS.map((preset) => {
       const saved = endpoints.find((endpoint) => normalizeUrl(endpoint.baseUrl) === normalizeUrl(preset.baseUrl));
       return saved ? { kind: "ref" as const, ref: customRef(saved.id), brand: preset.brand } : { kind: "preset" as const, preset };
     }),
-    ...endpoints.filter((endpoint) => !presetForUrl(endpoint.baseUrl)).map((endpoint) => ({ kind: "ref" as const, ref: customRef(endpoint.id) })),
+    ...endpoints.filter((endpoint) => !presetSavedIds.has(endpoint.id)).map((endpoint) => ({ kind: "ref" as const, ref: customRef(endpoint.id) })),
   ];
 
   return (
@@ -217,6 +222,7 @@ function PresetRow({ preset, settings, open, disabled, onToggle, onConnected }: 
   async function connect(event: FormEvent) {
     event.preventDefault();
     if (!key.trim()) { setError(`Enter your ${preset.label} API key.`); return; }
+    if (/\s/.test(key.trim())) { setError("Enter an API key without whitespace."); return; }
     setBusy(true);
     setError(null);
     const id = crypto.randomUUID();
@@ -256,7 +262,7 @@ function PresetRow({ preset, settings, open, disabled, onToggle, onConnected }: 
           <p className="provider-status">Add your {preset.label} API key to use its models. It is checked with {preset.label} before it is saved.</p>
           <label className="provider-field">
             <span className="provider-field-label">API key</span>
-            <Input type="password" value={key} onChange={(event) => setKey(event.target.value)} autoComplete="new-password" spellCheck={false} maxLength={8192} placeholder={`${preset.label} API key`} disabled={busy || disabled} />
+            <Input type="password" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" value={key} onChange={(event) => setKey(event.target.value)} autoComplete="new-password" spellCheck={false} maxLength={8192} placeholder={`${preset.label} API key`} disabled={busy || disabled} />
           </label>
           <ErrorBanner message={error} />
           <div className="provider-row-actions">
@@ -304,6 +310,7 @@ function ProviderModelControl({
         className="input provider-model provider-model-input"
         aria-label={`${displayName(refId, settings)} model ID`}
         placeholder="Model ID"
+        maxLength={200}
         defaultValue={model ?? ""}
         spellCheck={false}
         disabled={disabled}
